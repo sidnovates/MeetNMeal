@@ -9,14 +9,53 @@ from src import shared
 
 GROUPS = {}
 
+def ensure_group(group_id: str) -> bool:
+    """Checks memory cache or rehydrates from PostgreSQL if server restarted."""
+    if group_id in GROUPS:
+        return True
+    try:
+        from database.connection import SessionLocal
+        from database.models import Group as DBGroup, Participant as DBPart
+        db = SessionLocal()
+        db_grp = db.query(DBGroup).filter(DBGroup.id == group_id).first()
+        if db_grp:
+            participants = {}
+            for p in db.query(DBPart).filter(DBPart.group_id == group_id).all():
+                participants[p.id] = {
+                    "preferences": None,
+                    "ready": p.ready,
+                }
+            GROUPS[group_id] = {
+                "participants": participants,
+                "result": None,
+                "created_at": db_grp.created_at or datetime.utcnow(),
+                "expires_at": datetime.utcnow() + timedelta(minutes=30)
+            }
+            db.close()
+            return True
+        db.close()
+    except Exception as e:
+        print(f"[ensure_group] DB rehydration error: {e}")
+    return False
+
 def create_group():
     group_id = str(uuid.uuid4())[:8]
     GROUPS[group_id] = {
         "participants": {},
         "result": None,
         "created_at": datetime.utcnow(),
-        "expires_at": datetime.utcnow() + timedelta(minutes=15)
+        "expires_at": datetime.utcnow() + timedelta(minutes=30)
     }
+    # Persist to PostgreSQL so Render restarts never lose the group
+    try:
+        from database.connection import SessionLocal
+        from database.models import Group as DBGroup
+        db = SessionLocal()
+        db.merge(DBGroup(id=group_id, status="active"))
+        db.commit()
+        db.close()
+    except Exception as e:
+        print(f"[create_group] DB persist error: {e}")
     return group_id
 
 def cleanup_expired_groups():
@@ -34,7 +73,7 @@ def cleanup_expired_groups():
 
 def add_user(group_id):
 
-    if group_id not in GROUPS:
+    if not ensure_group(group_id):
         raise HTTPException(
             status_code=404,
             detail="Group not found"
@@ -55,7 +94,7 @@ def add_user(group_id):
 
 def submit_preferences(group_id, user_id, prefs):
 
-    if group_id not in GROUPS:
+    if not ensure_group(group_id):
         raise HTTPException(
             status_code=404,
             detail="Group not found"
@@ -85,7 +124,7 @@ def submit_preferences(group_id, user_id, prefs):
 
 ##For getting group status
 def group_status(group_id):
-    if group_id not in GROUPS:
+    if not ensure_group(group_id):
         raise HTTPException(
             status_code=404,
             detail="Group not found"
@@ -107,7 +146,7 @@ def group_status(group_id):
 
 ##For computing group choice
 def compute_group_choice(group_id):
-    if group_id not in GROUPS:
+    if not ensure_group(group_id):
         raise HTTPException(
             status_code=404,
             detail="Group not found"
@@ -169,7 +208,7 @@ def compute_group_choice(group_id):
 
 ## For getting computed result
 def getComputedResult(group_id):
-    if group_id not in GROUPS:
+    if not ensure_group(group_id):
         raise HTTPException(
             status_code=404,
             detail="Group not found"

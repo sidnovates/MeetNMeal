@@ -95,10 +95,21 @@ async def submit_preferences_api(
     if prefs.raw_text and prefs.raw_text.strip():
         try:
             extracted = parse_user_free_text(prefs.raw_text.strip(), group_id=group_id)
-        except RuntimeError as e:
-            raise HTTPException(
-                status_code=500,
-                detail=str(e),
+        except Exception as e:
+            print(f"[submit_preferences] LLM extraction fallback to keyword rules: {e}")
+            from src.preference_extractor import StructuredGroupPreferences
+            raw_lower = prefs.raw_text.lower()
+            cuisines = [c for c in ["north_indian", "chinese", "italian", "american", "south_indian", "biryani", "fast_food", "continental", "cafe"] if c.replace("_", " ") in raw_lower]
+            dishes = [w for w in ["chicken wings", "wings", "pasta", "pizza", "burger", "biryani", "noodles", "dosa", "paneer"] if w in raw_lower]
+            dietary = ["vegetarian"] if "vegetarian" in raw_lower or "pure veg" in raw_lower or ("veg" in raw_lower and "non veg" not in raw_lower) else []
+            extracted = StructuredGroupPreferences(
+                cuisines=cuisines,
+                rest_type=[],
+                dishes=dishes,
+                dietary=dietary,
+                avoid_list=[],
+                budget_max=prefs.budget or 600,
+                location=prefs.location,
             )
 
         # Merge extracted cuisines with any button selections
