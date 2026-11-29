@@ -124,12 +124,14 @@ async def submit_preferences_api(
         merged_dishes = list(set((prefs.dish_pref or []) + extracted.dishes))
         prefs.dish_pref = merged_dishes if merged_dishes else extracted.dishes
 
-        # Budget: use explicit if given, else extracted budget_max
-        if not prefs.budget and extracted.budget_max:
+        # Budget: prioritize extracted budget from natural text craving over default slider
+        if extracted.budget_max:
             prefs.budget = extracted.budget_max
+        elif not prefs.budget:
+            prefs.budget = 600
 
-        # Location: use explicit if given, else extracted location
-        if not prefs.location and extracted.location:
+        # Location: prioritize extracted location from natural text craving
+        if extracted.location:
             prefs.location = extracted.location
 
         # Dietary and avoid list
