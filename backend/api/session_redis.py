@@ -223,7 +223,10 @@ def getComputedResult(group_id):
 def close_group(group_id: str):
     if not is_redis_available():
         return session_store.close_group(group_id)
-    if redis_client.exists(group_id):
-        redis_client.expire(group_id, 30)
-    else:
-        raise HTTPException(status_code=404, detail="Group not found")
+    try:
+        if redis_client.exists(group_id):
+            redis_client.expire(group_id, 30)
+            return {"status": "closing", "time_left": 30}
+    except Exception as e:
+        print(f"[close_group] Redis error: {e}")
+    return session_store.close_group(group_id)

@@ -273,20 +273,26 @@ def fetch_history_api():
     return {"history": history_items}
 
 # ─────────────────────────────────────────────
-# 🏁 Close Group Session (Expire in 1 min)
+# 🏁 Close Group Session (Expire in 30s)
 # ─────────────────────────────────────────────
 @router.post("/group/close/{group_id}")
 async def close_group_api(group_id: str):
     """
-    Triggers 60s expiration for the group and notifies users.
+    Triggers 30s expiration for the group and notifies users.
     """
-    close_group(group_id)
+    try:
+        close_group(group_id)
+    except Exception as e:
+        print(f"[close_group_api] Non-fatal close note: {e}")
     
-    await manager.broadcast(group_id, {
-        "type": "SESSION_CLOSING",
-        "time_left": 30,
-        "message": "Session ending in 30 seconds"
-    })
+    try:
+        await manager.broadcast(group_id, {
+            "type": "SESSION_CLOSING",
+            "time_left": 30,
+            "message": "Session ending in 30 seconds"
+        })
+    except Exception as e:
+        print(f"[close_group_api] Broadcast warning: {e}")
     
     return {"status": "closing"}
 

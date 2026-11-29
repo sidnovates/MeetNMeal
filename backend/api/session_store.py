@@ -185,3 +185,13 @@ def getComputedResult(group_id):
             status_code=400,
             detail="Failed to get computed result"
         )
+
+
+def close_group(group_id: str):
+    """
+    Sets group expiration to 30 seconds for cleanup.
+    """
+    if group_id in GROUPS:
+        GROUPS[group_id]["expires_at"] = datetime.utcnow() + timedelta(seconds=30)
+        return {"status": "closing", "time_left": 30}
+    return {"status": "closed"}

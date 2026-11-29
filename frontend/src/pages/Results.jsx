@@ -34,14 +34,15 @@ export default function Results() {
         if (isEnding) return;
         setIsEnding(true);
         try {
-            await api.closeGroup(session.groupId);
-            // Immediately exit for the user who clicked
+            if (session.groupId) {
+                await api.closeGroup(session.groupId);
+            }
+        } catch (err) {
+            console.error("Non-fatal close session note:", err);
+        } finally {
             setSession({ groupId: null, userId: null });
             navigate('/');
             toast.success("Session ended");
-        } catch (err) {
-            console.error(err);
-            toast.error("Failed to close session");
             setIsEnding(false);
         }
     };
