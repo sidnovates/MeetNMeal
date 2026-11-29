@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import Join from "./pages/Join";
 import Preferences from "./pages/Preferences";
 import Results from "./pages/Results";
+import History from "./pages/History";
 
 const AppContext = createContext();
 
@@ -81,6 +82,7 @@ export default function App() {
           <Route path="/results" element={
             session.userId ? <Results /> : <Navigate to="/" />
           } />
+          <Route path="/history" element={<History />} />
         </Routes>
       </BrowserRouter>
     </AppContext.Provider>

@@ -5,3 +5,11 @@ scikit-learn
 redis
 python-multipart
 requests
+sqlalchemy
+psycopg2-binary
+pgvector
+fastembed
+google-genai
+python-dotenv
+
+

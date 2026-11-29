@@ -58,5 +58,9 @@ export const api = {
         return response.json();
     },
 
-
+    getHistory: async () => {
+        const response = await fetch(`${BASE_URL}/group/history`);
+        if (!response.ok) throw new Error('Failed to fetch group history');
+        return response.json();
+    },
 };

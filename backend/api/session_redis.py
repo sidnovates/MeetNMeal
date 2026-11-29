@@ -1,3 +1,4 @@
+import os
 import uuid
 import json
 import redis
@@ -8,23 +9,33 @@ from fastapi import HTTPException
 from src.recommendor import recommend_group
 from src import shared
 from .schemas import UserPreference
-
-import os
-# Initialize Redis
-# Assuming local redis server
-# redis_client = redis.Redis()
-
+from . import session_store
+from api.group_service import enrich_recommendations_with_explanations, save_group_session_to_db
 
 # For Deployment
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 redis_client = redis.Redis.from_url(REDIS_URL, decode_responses=True)
 EXPIRATION_SECONDS = 600  # 10 minutes
 
+_redis_online = None
+
+def is_redis_available() -> bool:
+    global _redis_online
+    try:
+        redis_client.ping()
+        _redis_online = True
+        return True
+    except Exception:
+        _redis_online = False
+        return False
+
 def get_group_from_redis(group_id: str):
+    if not is_redis_available():
+        return session_store.GROUPS.get(group_id)
     try:
         data = redis_client.get(group_id)
     except redis.exceptions.ConnectionError:
-        raise HTTPException(status_code=503, detail="Redis connection failed")
+        return session_store.GROUPS.get(group_id)
         
     if not data:
         raise HTTPException(
@@ -34,44 +45,48 @@ def get_group_from_redis(group_id: str):
     return json.loads(data)
 
 def save_group_to_redis(group_id: str, data: dict):
-    # Using setex to ensure the group expires if abandoned
-    redis_client.setex(group_id, EXPIRATION_SECONDS, json.dumps(data))
+    if not is_redis_available():
+        session_store.GROUPS[group_id] = data
+        return
+    try:
+        redis_client.setex(group_id, EXPIRATION_SECONDS, json.dumps(data))
+    except Exception:
+        session_store.GROUPS[group_id] = data
 
 def create_group():
+    if not is_redis_available():
+        return session_store.create_group()
     group_id = str(uuid.uuid4())[:8]
-    
-
     group_data = {
         "participants": {},
         "result": None,
     }
-    
     save_group_to_redis(group_id, group_data)
     return group_id
 
-
 def add_user(group_id):
+    if not is_redis_available():
+        return session_store.add_user(group_id)
     group = get_group_from_redis(group_id)
-
-    ##check if group_id already computed results
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
     if group["result"] is not None:
-        raise HTTPException(
-            status_code=400,
-            detail="Group already computed results"
-        )
+        raise HTTPException(status_code=400, detail="Group already computed results")
 
     user_id = str(uuid.uuid4())[:6]
     group["participants"][user_id] = {
         "preferences": None,
         "ready": False
     }
-    
     save_group_to_redis(group_id, group)
     return user_id
 
 def submit_preferences(group_id, user_id, prefs: UserPreference):
-    
+    if not is_redis_available():
+        return session_store.submit_preferences(group_id, user_id, prefs)
     group = get_group_from_redis(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
 
     if user_id not in group["participants"]:
         raise HTTPException(
@@ -102,7 +117,11 @@ def submit_preferences(group_id, user_id, prefs: UserPreference):
 
 ##For getting group status
 def group_status(group_id):
+    if not is_redis_available():
+        return session_store.group_status(group_id)
     group = get_group_from_redis(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
 
     try: 
         participants = group["participants"]
@@ -120,7 +139,11 @@ def group_status(group_id):
 
 ##For computing group choice
 def compute_group_choice(group_id):
+    if not is_redis_available():
+        return session_store.compute_group_choice(group_id)
     group = get_group_from_redis(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
     
     if not group["participants"]:
         raise HTTPException(
@@ -129,7 +152,6 @@ def compute_group_choice(group_id):
         )
         
     participants = group["participants"]
-    ## all() returns true if and only if all values are true, even if one false returns false
     if not all(p["ready"] for p in participants.values()):
         raise HTTPException(
             status_code=400,
@@ -150,13 +172,16 @@ def compute_group_choice(group_id):
             )
 
         # Recommend
-        # returns a pandas DataFrame
         result_df = recommend_group(
             df_full=shared.zomato_unique,
             coord_dict=shared.coord_dict,
             users_list=users,
             top_k=10,
         )
+
+        # Day 6 & 7: Enrich recommendations with grounded explanations & persist to Postgres
+        result_df = enrich_recommendations_with_explanations(result_df, users, group_id)
+        save_group_session_to_db(group_id, group["participants"], result_df)
 
         # store result as list of dicts (JSON serializable)
         group["result"] = result_df.to_dict(orient="records")
@@ -166,7 +191,7 @@ def compute_group_choice(group_id):
         return {"status": "computed"}
 
     except Exception as e:
-        print(f"Error computing group choice: {e}") # Log to console
+        print(f"Error computing group choice: {e}")
         raise HTTPException(
             status_code=400,
             detail=f"Failed to compute group choice: {str(e)}"
@@ -174,13 +199,16 @@ def compute_group_choice(group_id):
 
 ## For getting computed result
 def getComputedResult(group_id):
+    if not is_redis_available():
+        return session_store.getComputedResult(group_id)
     group = get_group_from_redis(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
 
     try:
         if group["result"] is None:
             raise HTTPException(status_code=404, detail="Result not computed yet")
         else:
-            # Reconstruct DataFrame from JSON data
             return pd.DataFrame(group["result"])
 
     except HTTPException:
@@ -193,11 +221,9 @@ def getComputedResult(group_id):
         
 
 def close_group(group_id: str):
-    """
-    Sets the group to expire in 60 seconds.
-    """
+    if not is_redis_available():
+        return session_store.close_group(group_id)
     if redis_client.exists(group_id):
-        # Set expiry to 30 seconds
         redis_client.expire(group_id, 30)
     else:
         raise HTTPException(status_code=404, detail="Group not found")

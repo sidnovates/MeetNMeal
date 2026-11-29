@@ -29,6 +29,7 @@ export default function Preferences() {
     const navigate = useNavigate();
 
     // UI State
+    const [rawText, setRawText] = useState("");
     const [selections, setSelections] = useState({
         cuisines: [],
         rest_type: [],
@@ -102,7 +103,8 @@ export default function Preferences() {
 
             const payload = {
                 ...selections,
-                dish_pref: dishesList
+                dish_pref: dishesList,
+                raw_text: rawText.trim() || undefined,
             };
 
             await api.submitPreferences(session.groupId, session.userId, payload);
@@ -142,6 +144,52 @@ export default function Preferences() {
                         <div className="text-center md:text-left">
                             <h2 className="text-3xl font-bold text-secondary">What are you craving? 😋</h2>
                             <p className="text-textMuted text-lg">Customize your perfect meal.</p>
+                        </div>
+
+                        {/* Day 4: Natural Language Craving Input */}
+                        <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-100/50 p-5 rounded-2xl border border-orange-200/80 shadow-sm space-y-3">
+                            <div className="flex items-center justify-between">
+                                <label className="text-sm font-black text-orange-950 uppercase tracking-wider flex items-center gap-2">
+                                    <span>✨ Describe What You Want</span>
+                                    <span className="text-[10px] font-bold bg-orange-200 text-orange-800 px-2 py-0.5 rounded-full uppercase">AI-Powered</span>
+                                </label>
+                                <span className="text-xs text-orange-700/80 font-medium">Dietary, vibe, cravings & budget</span>
+                            </div>
+                            <textarea
+                                rows={2}
+                                placeholder="e.g. Vegetarian, quiet cafe, craving noodles under ₹600, avoid seafood..."
+                                value={rawText}
+                                onChange={(e) => setRawText(e.target.value)}
+                                disabled={isSubmitted}
+                                className="w-full px-4 py-3 rounded-xl border border-orange-200 bg-white/90 focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none transition-all placeholder:text-slate-400 text-slate-800 text-sm font-medium resize-none"
+                            />
+                            <div className="flex flex-wrap gap-2 text-xs text-slate-500">
+                                <span className="font-semibold text-slate-600">Quick suggestions:</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setRawText("Vegetarian, quiet cafe, craving noodles under ₹600")}
+                                    className="bg-white/80 hover:bg-white px-2 py-0.5 rounded-md border border-orange-200 text-orange-700 transition"
+                                >
+                                    🌱 Veg cafe noodles &lt;₹600
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setRawText("Cozy North Indian dinner, craving butter chicken and biryani under ₹800")}
+                                    className="bg-white/80 hover:bg-white px-2 py-0.5 rounded-md border border-orange-200 text-orange-700 transition"
+                                >
+                                    🍗 North Indian dinner &lt;₹800
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setRawText("Romantic Italian rooftop with pizza and pasta, budget ₹1200")}
+                                    className="bg-white/80 hover:bg-white px-2 py-0.5 rounded-md border border-orange-200 text-orange-700 transition"
+                                >
+                                    🍕 Italian rooftop &lt;₹1200
+                                </button>
+                            </div>
+                            <p className="text-[11px] text-slate-400 italic">
+                                * Or use the manual filters below to pick or fine-tune specific items.
+                            </p>
                         </div>
 
                         {/* 1. Cuisines */}

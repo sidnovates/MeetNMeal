@@ -8,6 +8,7 @@ class WebSocketService {
         this.handlers = {
             'USER_READY': [],
             'USER_JOINED': [],
+            'RESULT_COMPUTED': [],
             'SESSION_CLOSING': [],
             'SESSION_EXPIRED': [],
         };
@@ -23,7 +24,8 @@ class WebSocketService {
         this.ws.onmessage = (event) => {
             try {
                 const data = JSON.parse(event.data);
-                this.dispatch(data.type, data);
+                const eventType = data.type || data.event;
+                this.dispatch(eventType, data);
             } catch (err) {
                 console.error('Failed to parse WS message:', err);
             }
@@ -49,9 +51,10 @@ class WebSocketService {
     }
 
     on(eventType, callback) {
-        if (this.handlers[eventType]) {
-            this.handlers[eventType].push(callback);
+        if (!this.handlers[eventType]) {
+            this.handlers[eventType] = [];
         }
+        this.handlers[eventType].push(callback);
         // Return unsubscribe function
         return () => {
             this.handlers[eventType] = this.handlers[eventType].filter(cb => cb !== callback);

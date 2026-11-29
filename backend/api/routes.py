@@ -6,6 +6,7 @@ from .schemas import (
     JoinGroupResponse,
     UserPreference,
     RecommendationResponse,
+    HistoryResponse,
 )
 
 # from .session_store import (
@@ -27,6 +28,7 @@ from .session_redis import (
     close_group
 )
 from src import shared
+from src.preference_extractor import parse_user_free_text
 
 router = APIRouter()
 
@@ -85,8 +87,58 @@ async def submit_preferences_api(
 ):
     """
     Stores preferences for a user and marks them as ready.
+    If raw_text is provided, uses Day 4 Gemini structured preference extraction
+    with Pydantic validation, 1 retry, and enum/vocabulary mapping.
     """
     
+    # Day 4: Structured Free-Text Extraction
+    if prefs.raw_text and prefs.raw_text.strip():
+        try:
+            extracted = parse_user_free_text(prefs.raw_text.strip(), group_id=group_id)
+        except RuntimeError as e:
+            raise HTTPException(
+                status_code=500,
+                detail=str(e),
+            )
+
+        # Merge extracted cuisines with any button selections
+        merged_cuisines = list(set((prefs.cuisines or []) + extracted.cuisines))
+        prefs.cuisines = merged_cuisines if merged_cuisines else extracted.cuisines
+
+        # Merge extracted vibes with any button selections
+        merged_vibes = list(set((prefs.rest_type or []) + extracted.rest_type))
+        prefs.rest_type = merged_vibes if merged_vibes else extracted.rest_type
+
+        # Merge extracted dishes
+        merged_dishes = list(set((prefs.dish_pref or []) + extracted.dishes))
+        prefs.dish_pref = merged_dishes if merged_dishes else extracted.dishes
+
+        # Budget: use explicit if given, else extracted budget_max
+        if not prefs.budget and extracted.budget_max:
+            prefs.budget = extracted.budget_max
+
+        # Location: use explicit if given, else extracted location
+        if not prefs.location and extracted.location:
+            prefs.location = extracted.location
+
+        # Dietary and avoid list
+        if not prefs.dietary and extracted.dietary:
+            prefs.dietary = extracted.dietary
+        if not prefs.avoid_list and extracted.avoid_list:
+            prefs.avoid_list = extracted.avoid_list
+
+    # Ensure robust defaults if still unset
+    if not prefs.cuisines:
+        prefs.cuisines = ["north_indian"]
+    if not prefs.rest_type:
+        prefs.rest_type = ["casual_dining"]
+    if not prefs.dish_pref:
+        prefs.dish_pref = []
+    if not prefs.budget:
+        prefs.budget = 600
+    if not prefs.location:
+        prefs.location = "Koramangala"
+
     # Normalize cuisines (e.g. "Middle Eastern" -> "middle_eastern")
     if prefs.cuisines:
         prefs.cuisines = [normalize_cuisine(c) for c in prefs.cuisines]
@@ -137,6 +189,7 @@ async def compute_group_api(group_id: str):
 
     # Broadcast update via WebSocket
     await manager.broadcast(group_id, {
+        "type": "RESULT_COMPUTED",
         "event": "RESULT_COMPUTED"
     })
     
@@ -149,7 +202,7 @@ async def compute_group_api(group_id: str):
 @router.get("/group/result/{group_id}", response_model=RecommendationResponse)
 def fetch_result_api(group_id: str):
     """
-    Returns top-k restaurant recommendations for the group.
+    Returns top-k restaurant recommendations for the group with grounded Day 6 tool explanations.
     """
 
     df = getComputedResult(group_id)
@@ -165,21 +218,33 @@ def fetch_result_api(group_id: str):
         "distance_km",
         "distance_score",
         "final_score_adjusted",
+        "semantic_score",
+        "explanation",
+        "score_breakdown",
+        "dietary_evidence",
+        "trade_off",
+        "why_this_fits_per_member",
+        "cited_chunk_ids",
+        "quoted_review_snippet",
     ]
     
     existing_cols = [c for c in desired_cols if c in df.columns]
     filtered_df = df[existing_cols].copy()
 
     # Handle NaN values which crash JSON serialization
-    filtered_df = filtered_df.fillna("")
+    for col in filtered_df.columns:
+        if col in ["why_this_fits_per_member", "cited_chunk_ids", "score_breakdown"]:
+            filtered_df[col] = filtered_df[col].apply(lambda x: x if isinstance(x, (list, dict)) else ([] if "list" in str(type(x)) else {}))
+        elif col in ["rate", "cost", "distance_km", "distance_score", "final_score_adjusted", "semantic_score"]:
+            filtered_df[col] = filtered_df[col].fillna(0.0)
+        else:
+            filtered_df[col] = filtered_df[col].fillna("")
 
     filtered_df = filtered_df.rename(
         columns={
             "approx_cost(for two people)": "cost"
         }
     )
-
-    filtered_df = filtered_df.fillna(0)
 
     # Convert list fields to string for schema safety
     def list_to_str(val):
@@ -193,6 +258,19 @@ def fetch_result_api(group_id: str):
     restaurants = filtered_df.to_dict(orient="records")
 
     return {"restaurants": restaurants}
+
+
+# ─────────────────────────────────────────────
+# 📜 Day 7: Group Recommendation History
+# ─────────────────────────────────────────────
+@router.get("/group/history", response_model=HistoryResponse)
+def fetch_history_api():
+    """
+    Returns past group recommendation sessions from PostgreSQL.
+    """
+    from api.group_service import fetch_group_history_from_db
+    history_items = fetch_group_history_from_db(limit=25)
+    return {"history": history_items}
 
 # ─────────────────────────────────────────────
 # 🏁 Close Group Session (Expire in 1 min)

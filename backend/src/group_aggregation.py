@@ -51,13 +51,27 @@ def aggregate_group_location(users_list):
     lats = []
     lngs = []
 
+    # If shared.coord_dict is not yet initialized in memory, load from DB
+    coord_map = shared.coord_dict
+    if coord_map is None:
+        try:
+            from database.connection import SessionLocal
+            from database.models import Location
+            db = SessionLocal()
+            locs = db.query(Location).all()
+            coord_map = {loc.name.lower().strip(): (loc.latitude, loc.longitude) for loc in locs}
+            shared.coord_dict = coord_map
+            db.close()
+        except Exception:
+            coord_map = {}
+
     for u in users_list:
         loc_name = u.get("location")
-        if loc_name:
+        if loc_name and coord_map:
             # Check exact or lower case match
             key = loc_name.lower().strip()
-            if key in shared.coord_dict:
-                lat, lng = shared.coord_dict[key]
+            if key in coord_map:
+                lat, lng = coord_map[key]
                 lats.append(lat)
                 lngs.append(lng)
 

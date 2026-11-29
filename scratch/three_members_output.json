@@ -1,0 +1,341 @@
+{
+  "group_id": "294fed5d",
+  "members": [
+    {
+      "user_id": "973531",
+      "name": "Aarav",
+      "location": "Indiranagar",
+      "cuisines": [
+        "Italian"
+      ],
+      "cravings": [
+        "Woodfired Pizza",
+        "Creamy Pasta"
+      ],
+      "budget": "\u20b9800",
+      "raw_text": "Craving authentic woodfired pizza and creamy pasta near Indiranagar, budget around \u20b9800"
+    },
+    {
+      "user_id": "0bb810",
+      "name": "Diya",
+      "location": "Koramangala",
+      "cuisines": [
+        "American",
+        "Finger Food"
+      ],
+      "cravings": [
+        "Nachos",
+        "Burgers"
+      ],
+      "budget": "\u20b9750",
+      "raw_text": "Looking for a lively spot with good nachos, craft beer vibe, and finger food in Koramangala or central Bangalore"
+    },
+    {
+      "user_id": "5d7305",
+      "name": "Rohan",
+      "location": "MG Road",
+      "cuisines": [
+        "Continental",
+        "North Indian"
+      ],
+      "cravings": [
+        "Paneer",
+        "Garlic Bread"
+      ],
+      "dietary": "Vegetarian",
+      "budget": "\u20b9600",
+      "raw_text": "Need vegetarian options like paneer or garlic bread, budget under \u20b9600 near MG Road / Central"
+    }
+  ],
+  "winner": {
+    "name": "Saffron Vegetarian Cuisine",
+    "rate": 4.0,
+    "cuisines": "chinese, continental, italian, mexican, north_indian",
+    "rest_type": "casual_dining",
+    "cost": 700,
+    "location": "Banaswadi",
+    "distance_km": 6.22,
+    "distance_score": 0.13850415512465375,
+    "final_score_adjusted": 0.5036,
+    "semantic_score": 0.7316,
+    "explanation": "Saffron Vegetarian Cuisine emerges as the top consensus venue, offering verified dishes and strong spatial accessibility in Banaswadi.",
+    "score_breakdown": {
+      "semantic": 0.7316,
+      "cuisine": 0.6,
+      "rest_type": 0.0,
+      "distance": 0.1385,
+      "rating": 0.8,
+      "cost": 0.6667
+    },
+    "dietary_evidence": "\ud83c\udf3f High Veg Evidence: Pure vegetarian indicators in name ('Saffron Vegetarian Cuisine') and menu (Palak Paneer). (Dataset limitation: No official veg/halal flag; verified via reviews & menu tokens).",
+    "trade_off": "Requires a 8.71km commute (35 mins) for Member from Koramangala",
+    "why_this_fits_per_member": [
+      {
+        "member_name": "Member 1",
+        "fit_reason": "Satisfies cuisine cravings for Italian. offers verified favorites including Pasta",
+        "dish_matches": [
+          "Pasta"
+        ],
+        "travel_distance_km": null,
+        "cited_chunk_ids": [
+          4838
+        ]
+      },
+      {
+        "member_name": "Member 2",
+        "fit_reason": "Satisfies cuisine cravings for American, Finger Food",
+        "dish_matches": [],
+        "travel_distance_km": null,
+        "cited_chunk_ids": [
+          4838
+        ]
+      },
+      {
+        "member_name": "Member 3",
+        "fit_reason": "Satisfies cuisine cravings for Continental, North Indian. offers verified favorites including Palak Paneer. accommodates dietary requirements (vegetarian)",
+        "dish_matches": [
+          "Palak Paneer"
+        ],
+        "travel_distance_km": null,
+        "cited_chunk_ids": [
+          4838
+        ]
+      }
+    ],
+    "cited_chunk_ids": [
+      4838
+    ],
+    "quoted_review_snippet": "Saffron Vegetarian Cuisine is a casual_dining serving chinese, continental, italian, mexican, north_indian. . Rating: 4.00/5 (1338 votes)...."
+  },
+  "top_recommendations": [
+    {
+      "name": "Saffron Vegetarian Cuisine",
+      "rate": 4.0,
+      "cuisines": "chinese, continental, italian, mexican, north_indian",
+      "rest_type": "casual_dining",
+      "cost": 700,
+      "location": "Banaswadi",
+      "distance_km": 6.22,
+      "distance_score": 0.13850415512465375,
+      "final_score_adjusted": 0.5036,
+      "semantic_score": 0.7316,
+      "explanation": "Saffron Vegetarian Cuisine emerges as the top consensus venue, offering verified dishes and strong spatial accessibility in Banaswadi.",
+      "score_breakdown": {
+        "semantic": 0.7316,
+        "cuisine": 0.6,
+        "rest_type": 0.0,
+        "distance": 0.1385,
+        "rating": 0.8,
+        "cost": 0.6667
+      },
+      "dietary_evidence": "\ud83c\udf3f High Veg Evidence: Pure vegetarian indicators in name ('Saffron Vegetarian Cuisine') and menu (Palak Paneer). (Dataset limitation: No official veg/halal flag; verified via reviews & menu tokens).",
+      "trade_off": "Requires a 8.71km commute (35 mins) for Member from Koramangala",
+      "why_this_fits_per_member": [
+        {
+          "member_name": "Member 1",
+          "fit_reason": "Satisfies cuisine cravings for Italian. offers verified favorites including Pasta",
+          "dish_matches": [
+            "Pasta"
+          ],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            4838
+          ]
+        },
+        {
+          "member_name": "Member 2",
+          "fit_reason": "Satisfies cuisine cravings for American, Finger Food",
+          "dish_matches": [],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            4838
+          ]
+        },
+        {
+          "member_name": "Member 3",
+          "fit_reason": "Satisfies cuisine cravings for Continental, North Indian. offers verified favorites including Palak Paneer. accommodates dietary requirements (vegetarian)",
+          "dish_matches": [
+            "Palak Paneer"
+          ],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            4838
+          ]
+        }
+      ],
+      "cited_chunk_ids": [
+        4838
+      ],
+      "quoted_review_snippet": "Saffron Vegetarian Cuisine is a casual_dining serving chinese, continental, italian, mexican, north_indian. . Rating: 4.00/5 (1338 votes)...."
+    },
+    {
+      "name": "Keto Kitchen",
+      "rate": 3.45,
+      "cuisines": "continental, italian, north_indian, south_indian",
+      "rest_type": "casual_dining, delivery, quick_bites, takeaway",
+      "cost": 550,
+      "location": "Indiranagar",
+      "distance_km": 2.21,
+      "distance_score": 0.3115264797507788,
+      "final_score_adjusted": 0.483,
+      "semantic_score": 0.6687000000000001,
+      "explanation": "Keto Kitchen emerges as the top consensus venue, offering verified dishes and strong spatial accessibility in Indiranagar.",
+      "score_breakdown": {
+        "semantic": 0.6687,
+        "cuisine": 0.6,
+        "rest_type": 0.0,
+        "distance": 0.3115,
+        "rating": 0.69,
+        "cost": 0.3333
+      },
+      "dietary_evidence": "\ud83e\udd57 Moderate Veg Evidence: South Indian / cafe menu offers vegetarian options. (Dataset limitation: No official veg/halal flag; verified via reviews & menu tokens).",
+      "trade_off": "Popular venue in Indiranagar; peak weekend wait times can reach 15-20 minutes",
+      "why_this_fits_per_member": [
+        {
+          "member_name": "Member 1",
+          "fit_reason": "Satisfies cuisine cravings for Italian. offers verified favorites including Pizza",
+          "dish_matches": [
+            "Pizza"
+          ],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            3063
+          ]
+        },
+        {
+          "member_name": "Member 2",
+          "fit_reason": "Satisfies cuisine cravings for American, Finger Food",
+          "dish_matches": [],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            3063
+          ]
+        },
+        {
+          "member_name": "Member 3",
+          "fit_reason": "Satisfies cuisine cravings for Continental, North Indian. accommodates dietary requirements (vegetarian)",
+          "dish_matches": [],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            3063
+          ]
+        }
+      ],
+      "cited_chunk_ids": [
+        3063
+      ],
+      "quoted_review_snippet": "Keto Kitchen is a casual_dining, delivery, quick_bites, takeaway serving continental, italian, north_indian, south_indian. . Rating: 3.45/5 (389 votes)...."
+    },
+    {
+      "name": "Freskka",
+      "rate": 4.0,
+      "cuisines": "american, asian, continental, italian, mexican",
+      "rest_type": "casual_dining",
+      "cost": 700,
+      "location": "New BEL Road",
+      "distance_km": 9.37,
+      "distance_score": 0.09643201542912247,
+      "final_score_adjusted": 0.4798,
+      "semantic_score": 0.6733,
+      "explanation": "Freskka emerges as the top consensus venue, offering verified dishes and strong spatial accessibility in New BEL Road.",
+      "score_breakdown": {
+        "semantic": 0.6733,
+        "cuisine": 0.6,
+        "rest_type": 0.0,
+        "distance": 0.0964,
+        "rating": 0.8,
+        "cost": 0.6667
+      },
+      "dietary_evidence": "\u26a0\ufe0f Low Veg Evidence: Limited explicit veg dishes in reviews/menu. Please check with venue directly. (Dataset limitation: No official veg/halal flag; verified via reviews & menu tokens).",
+      "trade_off": "Requires a 11.85km commute (46 mins) for Member from Koramangala",
+      "why_this_fits_per_member": [
+        {
+          "member_name": "Member 1",
+          "fit_reason": "Satisfies cuisine cravings for Italian. offers verified favorites including Pizza, Pesto Pasta",
+          "dish_matches": [
+            "Pizza",
+            "Pesto Pasta"
+          ],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            2098
+          ]
+        },
+        {
+          "member_name": "Member 2",
+          "fit_reason": "Satisfies cuisine cravings for American, Finger Food",
+          "dish_matches": [],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            2098
+          ]
+        },
+        {
+          "member_name": "Member 3",
+          "fit_reason": "Satisfies cuisine cravings for Continental, North Indian. accommodates dietary requirements (vegetarian)",
+          "dish_matches": [],
+          "travel_distance_km": null,
+          "cited_chunk_ids": [
+            2098
+          ]
+        }
+      ],
+      "cited_chunk_ids": [
+        2098
+      ],
+      "quoted_review_snippet": "Freskka is a casual_dining serving american, asian, continental, italian, mexican. . Rating: 4.00/5 (702 votes)...."
+    },
+    {
+      "name": "Chefie",
+      "rate": 3.56,
+      "cuisines": "continental, italian, north_indian",
+      "rest_type": "delivery, fast_food, quick_bites, takeaway",
+      "cost": 200,
+      "location": "Koramangala 1st Block",
+      "distance_km": 2.33,
+      "distance_score": 0.3003003003003003,
+      "final_score_adjusted": 0.4758,
+      "semantic_score": 0.673,
+      "explanation": "Recommended because it matches your craving and popular group cuisine and close by (2.33 km).",
+      "score_breakdown": {
+        "semantic": 0.673,
+        "cuisine": 0.6,
+        "rest_type": 0.0,
+        "distance": 0.3003,
+        "rating": 0.712,
+        "cost": 0.1538
+      },
+      "dietary_evidence": "\u26a0\ufe0f Low Veg Evidence: Limited explicit veg dishes in reviews/menu. Please check with venue directly. (Dataset limitation: No official veg/halal flag; verified via reviews & menu tokens).",
+      "trade_off": "Well-rounded alternative match for group preferences.",
+      "why_this_fits_per_member": [],
+      "cited_chunk_ids": [],
+      "quoted_review_snippet": "Chefie is a delivery, fast_food, quick_bites, takeaway serving continental, italian, north_indian. . Rating: 3.56/5 (151 votes)...."
+    },
+    {
+      "name": "Feaster",
+      "rate": 3.8,
+      "cuisines": "asian, chinese, continental, italian, north_indian",
+      "rest_type": "casual_dining",
+      "cost": 600,
+      "location": "HSR",
+      "distance_km": 5.94,
+      "distance_score": 0.1440922190201729,
+      "final_score_adjusted": 0.4663,
+      "semantic_score": 0.6622,
+      "explanation": "Recommended because it matches your craving and popular group cuisine.",
+      "score_breakdown": {
+        "semantic": 0.6622,
+        "cuisine": 0.6,
+        "rest_type": 0.0,
+        "distance": 0.1441,
+        "rating": 0.76,
+        "cost": 0.4
+      },
+      "dietary_evidence": "\u26a0\ufe0f Low Veg Evidence: Limited explicit veg dishes in reviews/menu. Please check with venue directly. (Dataset limitation: No official veg/halal flag; verified via reviews & menu tokens).",
+      "trade_off": "Well-rounded alternative match for group preferences.",
+      "why_this_fits_per_member": [],
+      "cited_chunk_ids": [],
+      "quoted_review_snippet": "Feaster is a casual_dining serving asian, chinese, continental, italian, north_indian. . Rating: 3.80/5 (88 votes)...."
+    }
+  ]
+}

@@ -1,8 +1,14 @@
 # Ignore all files in the venv directory
 venv/
 
-#Ignore Pycache Files
+# Environment files
+.env
+backend/.env
+
+# Ignore Pycache Files
 __pycache__
+*.pyc
+
 
 #Ignore Data Files
 backend/data/zomato_allBranches.pkl

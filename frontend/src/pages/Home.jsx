@@ -70,6 +70,15 @@ export default function Home() {
                             Join Session &rarr;
                         </button>
                     </div>
+
+                    <div className="pt-2 text-center">
+                        <button
+                            onClick={() => navigate('/history')}
+                            className="text-xs font-semibold text-slate-500 hover:text-orange-600 transition-colors inline-flex items-center gap-1.5 bg-white/50 hover:bg-white/80 px-4 py-2 rounded-xl border border-white/40 shadow-sm"
+                        >
+                            📜 View Past Sessions History
+                        </button>
+                    </div>
                 </div>
 
                 {/* <div className="mt-8 text-center">

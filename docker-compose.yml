@@ -1,14 +1,33 @@
 version: '3.8'
 
 services:
-  # 1. Redis Database Service
+  # 1. PostgreSQL Database Service with pgvector
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: meetnmeal-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=meetnmeal
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d meetnmeal"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Redis Database Service
   redis:
     image: redis:7-alpine
     container_name: meetnmeal-redis
     ports:
       - "6379:6379"
 
-  # 2. FastAPI Backend Service
+  # 3. FastAPI Backend Service
   backend:
     build:
       context: ./backend
@@ -18,10 +37,14 @@ services:
       - "8000:8000"
     environment:
       - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/meetnmeal
     depends_on:
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
-  # 3. React Frontend Service
+  # 4. React Frontend Service
   frontend:
     build:
       context: ./frontend
@@ -34,3 +57,7 @@ services:
       - VITE_WS_BASE_URL=ws://localhost:8000
     depends_on:
       - backend
+
+volumes:
+  pgdata:
+

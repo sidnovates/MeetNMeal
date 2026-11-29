@@ -149,7 +149,14 @@ def compute_group_choice(group_id):
             top_k=10,
         )
 
+        # Day 6: Enrich recommendations with tool-grounded explanations
+        from api.group_service import enrich_recommendations_with_explanations, save_group_session_to_db
+        result = enrich_recommendations_with_explanations(result, users, group_id)
+
         GROUPS[group_id]["result"] = result
+
+        # Day 7: Persist session to PostgreSQL for History page
+        save_group_session_to_db(group_id, GROUPS[group_id]["participants"], result)
 
         return {"status": "computed"}
 
