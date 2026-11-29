@@ -1,3 +1,4 @@
+import re
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from .websockets import manager
 
@@ -91,66 +92,35 @@ async def submit_preferences_api(
     with Pydantic validation, 1 retry, and enum/vocabulary mapping.
     """
     
-    # Day 4: Structured Free-Text Extraction
+    # Day 4: Structured Free-Text Extraction with Gemini (Fail Fast, No Silent Hardcoding)
     if prefs.raw_text and prefs.raw_text.strip():
         try:
             extracted = parse_user_free_text(prefs.raw_text.strip(), group_id=group_id)
         except Exception as e:
-            print(f"[submit_preferences] LLM extraction fallback to keyword rules: {e}")
-            from src.preference_extractor import StructuredGroupPreferences
-            raw_lower = prefs.raw_text.lower()
-            cuisines = [c for c in ["north_indian", "chinese", "italian", "american", "south_indian", "biryani", "fast_food", "continental", "cafe"] if c.replace("_", " ") in raw_lower]
-            dishes = [w for w in ["chicken wings", "wings", "pasta", "pizza", "burger", "biryani", "noodles", "dosa", "paneer"] if w in raw_lower]
-            dietary = ["vegetarian"] if "vegetarian" in raw_lower or "pure veg" in raw_lower or ("veg" in raw_lower and "non veg" not in raw_lower) else []
-            extracted = StructuredGroupPreferences(
-                cuisines=cuisines,
-                rest_type=[],
-                dishes=dishes,
-                dietary=dietary,
-                avoid_list=[],
-                budget_max=prefs.budget or 600,
-                location=prefs.location,
+            err_str = str(e)
+            print(f"[submit_preferences] AI Extraction failed: {err_str}")
+            if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "quota" in err_str.lower():
+                raise HTTPException(
+                    status_code=503,
+                    detail="AI Craving Assistant is temporarily at capacity (Daily Quota Reached). Please try again later or check your Gemini API key."
+                )
+            raise HTTPException(
+                status_code=500,
+                detail=f"AI Preference Extraction failed: {err_str[:120]}"
             )
 
-        # Merge extracted cuisines with any button selections
-        merged_cuisines = list(set((prefs.cuisines or []) + extracted.cuisines))
-        prefs.cuisines = merged_cuisines if merged_cuisines else extracted.cuisines
-
-        # Merge extracted vibes with any button selections
-        merged_vibes = list(set((prefs.rest_type or []) + extracted.rest_type))
-        prefs.rest_type = merged_vibes if merged_vibes else extracted.rest_type
-
-        # Merge extracted dishes
-        merged_dishes = list(set((prefs.dish_pref or []) + extracted.dishes))
-        prefs.dish_pref = merged_dishes if merged_dishes else extracted.dishes
-
-        # Budget: prioritize extracted budget from natural text craving over default slider
-        if extracted.budget_max:
-            prefs.budget = extracted.budget_max
-        elif not prefs.budget:
-            prefs.budget = 600
-
-        # Location: prioritize extracted location from natural text craving
-        if extracted.location:
-            prefs.location = extracted.location
-
-        # Dietary and avoid list
-        if not prefs.dietary and extracted.dietary:
-            prefs.dietary = extracted.dietary
-        if not prefs.avoid_list and extracted.avoid_list:
-            prefs.avoid_list = extracted.avoid_list
-
-    # Ensure robust defaults if still unset
-    if not prefs.cuisines:
-        prefs.cuisines = ["north_indian"]
-    if not prefs.rest_type:
-        prefs.rest_type = ["casual_dining"]
-    if not prefs.dish_pref:
-        prefs.dish_pref = []
-    if not prefs.budget:
-        prefs.budget = 600
-    if not prefs.location:
-        prefs.location = "Koramangala"
+        prefs.cuisines = extracted.cuisines or []
+        prefs.rest_type = extracted.rest_type or []
+        prefs.dish_pref = extracted.dishes or []
+        prefs.budget = extracted.budget_max or prefs.budget or 600
+        prefs.location = extracted.location or prefs.location or "Koramangala"
+        prefs.dietary = extracted.dietary or []
+        prefs.avoid_list = extracted.avoid_list or []
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Please describe what you are craving in plain words."
+        )
 
     # Normalize cuisines (e.g. "Middle Eastern" -> "middle_eastern")
     if prefs.cuisines:
@@ -158,6 +128,9 @@ async def submit_preferences_api(
 
     if prefs.rest_type:
         prefs.rest_type = [normalize_cuisine(c) for c in prefs.rest_type]
+
+    if prefs.dish_pref:
+        prefs.dish_pref = [normalize_cuisine(d) for d in prefs.dish_pref]
 
     if prefs.dish_pref:
         prefs.dish_pref = [normalize_cuisine(d) for d in prefs.dish_pref]

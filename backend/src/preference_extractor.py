@@ -196,7 +196,7 @@ Use your world knowledge to categorize dishes and vibes into standard database c
 def extract_preferences_with_gemini(
     raw_text: str,
     group_id: Optional[str] = None,
-    model_name: str = "gemini-3-flash-preview",
+    model_name: str = "gemini-3.5-flash",
 ) -> ParsedPreference:
     """
     Calls Google Gemini with Pydantic structured output, with 1 automatic retry.

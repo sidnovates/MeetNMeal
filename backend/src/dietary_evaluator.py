@@ -30,6 +30,13 @@ VEG_KEYWORDS = {
     'sambar', 'vada', 'dal makhani', 'chaat', 'pav bhaji'
 }
 
+# Names or indicators that denote strictly pure-vegetarian establishments
+PURE_VEG_INDICATORS = {
+    'pure veg', 'pure-veg', 'pure vegetarian', 'vegetarian', 'shakahari',
+    'bhojanalya', 'gramin', 'sagar', 'udupi', 'kamath', 'a2b', 'swaminarayan',
+    'sri krishna', 'shanti sagar', 'paakashala', 'subz'
+}
+
 ALCOHOL_PUB_TYPES = {
     'pub', 'bar', 'club', 'microbrewery', 'drinks_only', 'lounge'
 }
@@ -65,15 +72,21 @@ def fetch_restaurant_dishes_batch(restaurant_ids: List[int]) -> Dict[int, List[s
 def filter_hard_constraints(
     candidates: List[Dict[str, Any]],
     avoid_list: List[str],
+    dietary_list: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     """
-    Applies hard constraint filters to candidates based on user/group avoid list.
-    E.g. avoiding 'seafood', 'alcohol', 'pub', 'meat'.
+    Applies hard constraint filters to candidates based on user/group avoid list
+    and dietary constraints (e.g. avoiding pure-veg for meat lovers, avoiding meat for vegetarians).
     """
-    if not avoid_list:
+    clean_avoid = [a.lower().strip() for a in (avoid_list or []) if a.strip()]
+    clean_dietary = [d.lower().strip() for d in (dietary_list or []) if d.strip()]
+
+    if not clean_avoid and not clean_dietary:
         return candidates
 
-    clean_avoid = [a.lower().strip() for a in avoid_list if a.strip()]
+    is_non_veg_requested = any(d in ["non_vegetarian", "non-veg", "meat"] for d in clean_dietary)
+    is_veg_requested = any(d in ["vegetarian", "pure_vegetarian", "vegan", "jain"] for d in clean_dietary)
+
     filtered = []
 
     for cand in candidates:
@@ -82,34 +95,49 @@ def filter_hard_constraints(
         cand_rest_type = [r.lower() for r in (cand.get("rest_type") or [])]
 
         violation = False
-        for avoid in clean_avoid:
-            # 1. Alcohol / Pub avoid
-            if any(term in avoid for term in ["alcohol", "pub", "bar", "club", "beer", "drinks"]):
-                if any(pt in cand_rest_type for pt in ALCOHOL_PUB_TYPES):
-                    violation = True
-                    break
 
-            # 2. Seafood avoid
-            if "seafood" in avoid or "fish" in avoid:
-                if "seafood" in cand_cuisines or "fish" in cand_name:
-                    violation = True
-                    break
-
-            # 3. Meat avoid
-            if "meat" in avoid or "non-veg" in avoid or "non veg" in avoid:
-                if any(kw in cand_name for kw in ["meat", "bbq", "chicken", "steak"]):
-                    violation = True
-                    break
-
-            # 4. Direct cuisine/rest_type match
-            if avoid in cand_cuisines or avoid in cand_rest_type or avoid in cand_name:
+        # 1. Non-veg requested -> Strictly disqualify pure vegetarian restaurants
+        if is_non_veg_requested:
+            if any(pvi in cand_name for pvi in PURE_VEG_INDICATORS):
                 violation = True
-                break
+            elif cand_cuisines == ["vegetarian"] or cand_cuisines == ["pure_veg"]:
+                violation = True
+
+        # 2. Vegetarian requested -> Strictly disqualify meat/barbecue spots
+        if is_veg_requested and not violation:
+            if any(nvi in cand_name for nvi in ["bbq", "chicken", "steak", "meat", "wings", "fish", "prawn", "seafood"]):
+                violation = True
+
+        # 3. Avoid list checks
+        if not violation and clean_avoid:
+            for avoid in clean_avoid:
+                # Alcohol / Pub avoid
+                if any(term in avoid for term in ["alcohol", "pub", "bar", "club", "beer", "drinks"]):
+                    if any(pt in cand_rest_type for pt in ALCOHOL_PUB_TYPES):
+                        violation = True
+                        break
+
+                # Seafood avoid
+                if "seafood" in avoid or "fish" in avoid:
+                    if "seafood" in cand_cuisines or "fish" in cand_name:
+                        violation = True
+                        break
+
+                # Meat avoid
+                if "meat" in avoid or "non-veg" in avoid or "non veg" in avoid:
+                    if any(kw in cand_name for kw in ["meat", "bbq", "chicken", "steak", "wings"]):
+                        violation = True
+                        break
+
+                # Direct cuisine/rest_type match
+                if avoid in cand_cuisines or avoid in cand_rest_type or avoid in cand_name:
+                    violation = True
+                    break
 
         if not violation:
             filtered.append(cand)
 
-    # If all were filtered out, relax avoid filter slightly to not return empty list
+    # If all were filtered out, relax filter slightly to not return empty list
     return filtered if filtered else candidates
 
 

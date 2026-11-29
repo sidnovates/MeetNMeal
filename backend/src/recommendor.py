@@ -66,11 +66,18 @@ def build_group_semantic_query(
     cuisine_counter: Optional[Counter],
     rest_counter: Optional[Counter],
     dietary_list: Optional[List[str]] = None,
+    raw_texts: Optional[List[str]] = None,
 ) -> str:
     """
     Synthesizes a descriptive query prompt from group preferences for semantic search.
     """
     parts = []
+
+    # Free-text cravings prioritized directly for vector retrieval
+    if raw_texts:
+        for rt in raw_texts:
+            if rt and rt.strip() and rt.strip() not in parts:
+                parts.append(rt.strip())
 
     # Dietary constraints (prioritized in craving description)
     if dietary_list:
@@ -83,7 +90,8 @@ def build_group_semantic_query(
         dishes = []
         for dish, count in dish_counter.most_common(6):
             clean = dish.replace("_", " ")
-            dishes.extend([clean] * min(count, 3))
+            if not any(clean.lower() in p.lower() for p in parts):
+                dishes.extend([clean] * min(count, 3))
         if dishes:
             parts.append(", ".join(dishes))
 
@@ -128,11 +136,15 @@ def recommend_group_hybrid(
     group_budget = aggregate_group_budget(users_list)
     group_lat, group_lng = aggregate_group_location(users_list)
 
-    # Day 4: Extract group dietary and avoid constraints
+    # Day 4: Extract group dietary, avoid constraints, and natural text cravings
     group_dietary: List[str] = []
     group_avoid: List[str] = []
+    group_raw_texts: List[str] = []
     for u in users_list:
         if isinstance(u, dict):
+            raw_t = u.get("raw_text")
+            if raw_t and raw_t.strip():
+                group_raw_texts.append(raw_t.strip())
             for d in (u.get("dietary") or []):
                 if d and d not in group_dietary:
                     group_dietary.append(d)
@@ -143,7 +155,7 @@ def recommend_group_hybrid(
     active_weights = weights or HYBRID_WEIGHTS
 
     # Step 2: Formulate Semantic Query
-    semantic_query = build_group_semantic_query(dish_counter, cuisine_counter, rest_counter, group_dietary)
+    semantic_query = build_group_semantic_query(dish_counter, cuisine_counter, rest_counter, group_dietary, group_raw_texts)
 
     # Step 3: Candidate Retrieval (Single SQL Query)
     # Allow a flexible budget ceiling (e.g., median budget + 40% headroom) so good near-budget options aren't excluded
@@ -172,8 +184,8 @@ def recommend_group_hybrid(
     if not candidates:
         return pd.DataFrame()
 
-    # Apply Hard Constraint Filtering (Avoid List)
-    candidates = filter_hard_constraints(candidates, group_avoid)
+    # Apply Hard Constraint Filtering (Avoid List + Dietary Constraints)
+    candidates = filter_hard_constraints(candidates, group_avoid, group_dietary)
 
     # Batch retrieve dishes for dietary evidence evaluation
     candidate_rids = [c["restaurant_id"] for c in candidates if "restaurant_id" in c]

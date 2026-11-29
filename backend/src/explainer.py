@@ -432,7 +432,7 @@ def generate_group_explanation(
             )
 
             response = client.models.generate_content(
-                model="gemini-3-flash-preview",
+                model="gemini-3.5-flash",
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=EXPLAINER_SYSTEM_PROMPT,
@@ -554,7 +554,7 @@ def generate_group_explanation(
             prompt_version="v2_tool_calling_explainer",
             latency_ms=latency_ms,
             tool_calls=context.call_history,
-            model="gemini-3-flash-preview" if use_llm else "grounded_tool_engine",
+            model="gemini-3.5-flash" if use_llm else "grounded_tool_engine",
             status="success" if val_result.is_valid else "sanitized_citations",
             error_message=val_result.rejection_reason or llm_error,
         )
